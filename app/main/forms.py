@@ -21,19 +21,21 @@ class ApplicationForm(FlaskForm):
     ])
     location = StringField('Location', validators=[Optional(), Length(max=100)])
     job_type = SelectField('Job Type', choices=[
+        ('', '-- Select --'),
         ('Internship', 'Internship'),
         ('Full-time', 'Full-time'),
         ('Part-time', 'Part-time')
-    ])
+    ], validators=[Optional()])
     salary = IntegerField('Salary / Stipend (monthly)', validators=[Optional()])
     source = SelectField('Found on', choices=[
+        ('', '-- Select --'),
         ('LinkedIn', 'LinkedIn'),
         ('Internshala', 'Internshala'),
         ('Unstop', 'Unstop'),
         ('Company Website', 'Company Website'),
         ('Referral', 'Referral'),
         ('Other', 'Other')
-    ])
+    ], validators=[Optional()])
     notes = TextAreaField('Notes', validators=[Optional(), Length(max=500)])
     submit = SubmitField('Save Application')
 
