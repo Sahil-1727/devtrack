@@ -99,22 +99,20 @@ def edit_application(application_id):
         flash('You cannot edit the application','danger')
         return redirect(url_for('main.dashboard'))
     
-    form  = ApplicationForm()
+    form = ApplicationForm(obj=application)
 
     if form.validate_on_submit():
         application.company = form.company.data
         application.role = form.role.data
         application.status = form.status.data
+        application.location = form.location.data
+        application.job_type = form.job_type.data
+        application.salary = form.salary.data
+        application.source = form.source.data
         application.notes = form.notes.data
         db.session.commit()
         flash('Application updated!', 'success')
         return redirect(url_for('main.dashboard'))
-    
-    if request.method == 'GET':
-        form.company.data = application.company
-        form.role.data = application.role
-        form.status.data = application.status
-        form.notes.data = application.notes
 
     return render_template('main/edit_application.html', title='Edit Application', form=form, application=application)
 
