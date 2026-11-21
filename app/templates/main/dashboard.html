@@ -31,52 +31,9 @@
         </div>
     </div>
 
-    <!-- Chart Section -->
-    {% if stats.total > 0 %}
-    <div class="chart-section">
-        <div class="chart-card">
-            <h3>Application Status Breakdown</h3>
-            <div class="chart-container">
-                <canvas id="statusChart"></canvas>
-                <p class="chart-fallback">Your status counts are listed alongside the chart.</p>
-            </div>
-        </div>
-
-        <div class="chart-card">
-            <h3>Quick Stats</h3>
-            <div class="quick-stats">
-                <div class="quick-stat-item">
-                    <span class="quick-dot applied-dot"></span>
-                    <span>Applied</span>
-                    <strong>{{ stats.applied }}</strong>
-                </div>
-                <div class="quick-stat-item">
-                    <span class="quick-dot interview-dot"></span>
-                    <span>Interview</span>
-                    <strong>{{ stats.interviews }}</strong>
-                </div>
-                <div class="quick-stat-item">
-                    <span class="quick-dot offer-dot"></span>
-                    <span>Offer</span>
-                    <strong>{{ stats.offers }}</strong>
-                </div>
-                <div class="quick-stat-item">
-                    <span class="quick-dot rejected-dot"></span>
-                    <span>Rejected</span>
-                    <strong>{{ stats.rejected }}</strong>
-                </div>
-                {% if stats.total > 0 %}
-                <div class="quick-stat-item success-rate">
-                    <span>Success Rate</span>
-                    <strong>{{ ((stats.offers / stats.total) * 100) | round(1) }}%</strong>
-                </div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-    {% endif %}
-
-    <div class="section-heading"><div><span class="eyebrow">Stay on top of it</span><h2>Applications</h2></div><span class="section-count">{{ pagination.total }} shown</span></div>
+    <div class="dashboard-grid">
+        <section class="applications-panel" aria-labelledby="applications-heading">
+    <div class="section-heading"><div><span class="eyebrow">Stay on top of it</span><h2 id="applications-heading">Applications</h2></div><span class="section-count">{{ pagination.total }} shown</span></div>
     <div class="list-toolbar">
     <!-- Search Bar -->
     <form method="GET" action="{{ url_for('main.dashboard') }}" class="search-form">
@@ -193,64 +150,41 @@
     </div>
     {% endif %}
 
+        </section>
+        <aside class="dashboard-side" aria-label="Career tools">
+            <section class="profile-progress-card">
+                <div class="side-card-heading"><span class="side-icon" aria-hidden="true">✦</span><span class="eyebrow">Build your profile</span></div>
+                <h2>Give every opportunity your best shot.</h2>
+                <p>Add your academic and skills details for advice that fits your goals.</p>
+                <div class="progress-track" role="progressbar" aria-label="Profile completeness" aria-valuemin="0" aria-valuemax="5" aria-valuenow="{{ profile_complete }}"><span style="width: {{ profile_complete * 20 }}%"></span></div>
+                <div class="progress-caption"><strong>{{ profile_complete }} of 5 details added</strong><a href="{{ url_for('main.profile') }}">Edit profile</a></div>
+            </section>
+
+            <section class="assistant-card" id="career-assistant" data-endpoint="{{ url_for('main.ask_assistant') }}" data-csrf="{{ csrf_token() }}">
+                <div class="assistant-heading"><div class="assistant-symbol" aria-hidden="true">✳</div><div><span class="eyebrow">Your career copilot</span><h2>Ask DevTrack AI</h2></div></div>
+                <p class="assistant-intro">Get tailored guidance from your profile and applications.</p>
+                {% if assistant_enabled %}
+                    <div class="prompt-chips" aria-label="Suggested questions">
+                        <button type="button" data-prompt="Review my application pipeline and suggest my next steps.">Pipeline review</button>
+                        <button type="button" data-prompt="How should I prepare for my upcoming internship interviews?">Interview prep</button>
+                        <button type="button" data-prompt="Which skills should I develop for software internships based on my profile?">Skill gaps</button>
+                    </div>
+                    <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-label="AI conversation">
+                        <div class="chat-welcome">Ask me about applications, interviews, or your internship search.</div>
+                    </div>
+                    <form id="assistant-form" class="assistant-form">
+                        <label class="sr-only" for="assistant-question">Your career question</label>
+                        <textarea id="assistant-question" name="question" rows="2" maxlength="600" placeholder="Ask a specific career question..."></textarea>
+                        <label class="consent-row"><input type="checkbox" id="assistant-consent" required><span>Share my profile and applications with Groq for this answer.</span></label>
+                        <div class="assistant-actions"><span>Career topics only</span><button class="btn" type="submit">Ask AI</button></div>
+                    </form>
+                    <p id="assistant-error" class="assistant-error" role="alert" hidden></p>
+                {% else %}
+                    <p class="assistant-unavailable">AI guidance will be available once the site owner adds a Groq API key.</p>
+                {% endif %}
+            </section>
+        </aside>
+    </div>
 </div>
-
-<!-- Chart.js from CDN — no installation needed -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
-
-<script>
-    // Data passed from Flask to JavaScript
-    const applied = {{ stats.applied }};
-    const interviews = {{ stats.interviews }};
-    const offers = {{ stats.offers }};
-    const rejected = {{ stats.rejected }};
-
-    // Only draw chart if there's data
-    if (window.Chart && applied + interviews + offers + rejected > 0) {
-        document.querySelector('.chart-fallback').hidden = true;
-        const ctx = document.getElementById('statusChart').getContext('2d');
-
-        new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: ['Applied', 'Interview', 'Offer', 'Rejected'],
-                datasets: [{
-                    data: [applied, interviews, offers, rejected],
-                    backgroundColor: [
-                        '#dce8ff',
-                        '#ffead6',
-                        '#dcf4e8',
-                        '#ffe4e7'
-                    ],
-                    borderColor: [
-                        '#4263d4',
-                        '#b45d15',
-                        '#168455',
-                        '#b53b50'
-                    ],
-                    borderWidth: 2
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: {
-                            padding: 20,
-                            font: {
-                                size: 13
-                            }
-                        }
-                    }
-                }
-            }
-        });
-    } else if (!window.Chart && applied + interviews + offers + rejected > 0) {
-        document.querySelector('.chart-section').classList.add('chart-unavailable');
-        document.querySelector('.chart-card').hidden = true;
-    }
-</script>
-
+{% if assistant_enabled %}<script src="{{ url_for('static', filename='assistant.js') }}" defer></script>{% endif %}
 {% endblock %}

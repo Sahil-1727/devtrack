@@ -1,125 +1,56 @@
-# DevTrack — Developer Internship Tracker
+# DevTrack
 
-A full-stack web application to track internship and job applications. Built with Flask, PostgreSQL, and REST APIs.
+A Flask application for tracking internship and job applications, preparing for interviews, and keeping career details in one place.
 
-🔗 **Live Demo:** https://devtrack-fjw4.onrender.com
-
----
+**Live site:** https://devtrack-fjw4.onrender.com
 
 ## Features
 
-- User authentication (register, login, logout)
-- Add, edit, delete internship applications
-- Track application status (Applied, Interview, Offer, Rejected)
-- Dashboard with real-time stats
-- Search and filter applications
-- Pagination
-- User profile management
-- REST API with token-based authentication
-- Custom error handling
+- Account registration, login, and profile management
+- Application tracking with status, search, filters, and pagination
+- Responsive dashboard with application insights and profile progress
+- AI career coach for personalized internship and job-search guidance
+- Token-authenticated REST API and custom error pages
 
----
+## Stack
 
-## Tech Stack
+Flask, SQLAlchemy, Flask-Login, Flask-WTF, PostgreSQL on Render, and the Groq Chat Completions API. Local development can use SQLite. The AI integration uses Python's standard library and adds no package dependency.
 
-**Backend:** Python, Flask, SQLAlchemy, Flask-Login, Flask-Bcrypt, Flask-Migrate, Flask-WTF
+## Local setup
 
-**Database:** PostgreSQL (Neon), SQLite (development)
-
-**Deployment:** Render
-
-**API:** REST API with Bearer token authentication
-
----
-
-## Project Structure
-```
-DevTrack/
-├── app/
-│   ├── __init__.py         # App factory, extensions
-│   ├── models.py           # Database models
-│   ├── auth/               # Authentication blueprint
-│   ├── main/               # Core features blueprint
-│   ├── api/                # REST API blueprint
-│   ├── errors/             # Error handlers
-│   ├── templates/          # Jinja2 HTML templates
-│   └── static/             # CSS files
-├── config.py               # Configuration
-├── run.py                  # Entry point
-├── Procfile                # Render deployment
-└── requirements.txt        # Dependencies
-```
-
----
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | /api/login | Get auth token |
-| GET | /api/applications | Get all applications |
-| POST | /api/applications | Create application |
-| PUT | /api/applications/:id | Update application |
-| DELETE | /api/applications/:id | Delete application |
-| GET | /api/stats | Get dashboard stats |
-| GET | /api/health | Health check |
-
----
-
-## Local Setup
 ```bash
-# Clone the repo
-git clone https://github.com/yourusername/devtrack.git
+git clone https://github.com/Sahil-1727/devtrack.git
 cd devtrack
-
-# Create virtual environment
 python -m venv venv
 source venv/bin/activate
-
-# Install dependencies
 pip install -r requirements.txt
-
-# Set environment variables
 cp .env.example .env
-# Edit .env with your values
-
-# Run migrations
+# Set SECRET_KEY and DATABASE_URL in .env, then optionally set GROQ_API_KEY.
 flask db upgrade
-
-# Start the app
 python run.py
 ```
 
----
+Run checks with `python -m unittest discover -s tests -v`.
 
-## Environment Variables
-```
-SECRET_KEY=your-secret-key
-DATABASE_URL=your-postgresql-url
-```
+## AI coach setup
 
----
+Create a Groq API key and set `GROQ_API_KEY` as an environment variable in Render (and in `.env` for local use). Do not put the key in JavaScript or commit it to Git. The default model is `openai/gpt-oss-20b`; set `GROQ_MODEL` to another Groq Chat Completions model ID to change it. Without a key, the dashboard remains usable and shows that AI guidance is unavailable.
 
-## Future Plans
+Each AI request requires the signed-in user to acknowledge that their profile and application data will be sent to Groq. The server loads only that user's career fields and applications; it never sends passwords, API tokens, or email addresses. Obvious vague and unrelated questions are handled locally without calling the model. The conversation history stays in the browser tab and is sent only with the next question. A per-worker rate limit of six AI requests per minute protects the shared API allowance. Groq's free plan has its own limits, so this setup is suitable for a small project or demo rather than unlimited production traffic.
 
-- ML-based placement predictor using scikit-learn
-- Data visualization dashboard
-- Email notifications for application updates
-- Mobile-responsive UI
+## Configuration
 
----
+| Variable | Purpose |
+| --- | --- |
+| `SECRET_KEY` | Flask session and CSRF signing secret |
+| `DATABASE_URL` | PostgreSQL connection in production; local SQLite fallback |
+| `GROQ_API_KEY` | Server-side key for the AI coach |
+| `GROQ_MODEL` | Optional model ID; defaults to `openai/gpt-oss-20b` |
+
+## API
+
+The existing bearer-token API exposes login, application CRUD, stats, and a health check under `/api`. The AI coach uses a separate signed-in, CSRF-protected endpoint at `POST /assistant/ask` and is not part of the bearer-token API.
 
 ## Author
 
-**Sahil Teltumde**
-MCA Student | Backend Developer
-```
-
----
-
-### Step 2 — Create .env.example
-
-Create `.env.example` file in root:
-```
-SECRET_KEY=your-secret-key-here
-DATABASE_URL=postgresql://username:password@host/dbname
+Sahil Teltumde

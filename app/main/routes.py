@@ -1,10 +1,9 @@
-from flask import render_template, Blueprint, redirect, url_for, flash, request
+from flask import render_template, Blueprint, redirect, url_for, flash, request, jsonify, current_app
 from flask_login import login_required, current_user
-from app import db
-from app.models import User, Application
-from app.main.forms import ApplicationForm
-from app.main.forms import ApplicationForm, UpdateProfileForm, ChangePasswordForm
 from app import db, bcrypt
+from app.models import User, Application
+from app.main.forms import ApplicationForm, UpdateProfileForm, ChangePasswordForm
+from app.main.assistant import answer_question, AssistantError
 
 
 main = Blueprint('main', __name__)
@@ -54,6 +53,8 @@ def dashboard():
         'offers': len([a for a in all_applications if a.status == 'Offer']),
         'rejected': len([a for a in all_applications if a.status == 'Rejected'])
     }
+    profile_fields = ('college', 'branch', 'graduation_year', 'cgpa', 'skills')
+    profile_complete = sum(bool(getattr(current_user, field)) for field in profile_fields)
 
     return render_template('main/dashboard.html',
         title='Dashboard',
@@ -61,8 +62,30 @@ def dashboard():
         stats=stats,
         status_filter=status_filter,
         pagination=pagination,
-        search=search
+        search=search,
+        profile_complete=profile_complete,
+        assistant_enabled=bool(current_app.config.get('GROQ_API_KEY'))
     )
+
+
+@main.route('/assistant/ask', methods=['POST'])
+@login_required
+def ask_assistant():
+    if request.content_length and request.content_length > 12000:
+        return jsonify(error='Question is too large.'), 413
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error='Send a question as JSON.'), 400
+    if data.get('consent') is not True:
+        return jsonify(error='Please agree to share your career profile with the AI provider first.'), 400
+    history = data.get('history', [])
+    if not isinstance(history, list):
+        return jsonify(error='Invalid conversation history.'), 400
+    try:
+        answer, used_model = answer_question(current_user, data.get('question'), history)
+    except AssistantError as exc:
+        return jsonify(error=str(exc)), exc.status
+    return jsonify(answer=answer, used_model=used_model)
 
 
 @main.route('/application/new', methods=['GET', 'POST'])
