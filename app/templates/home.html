@@ -1,22 +1,35 @@
 {% extends "base.html" %}
 {% block content %}
-    <div class="hero">
-        <h1>Welcome to DevTrack</h1>
-        <p> Track all your internship applications in one place </p>
-        <a href="/auth/register" >Get Started</a>
-        <a href="/auth/login"> Login </a>
-
-    </div>
-
-    <div class="stats">
-        <div class="stat-box">
-            <h3>{{ stats.total_users }}</h3>
-            <p>Users</p>
+<div class="home-page">
+    <section class="hero page-shell">
+        <div class="hero-copy">
+            <span class="eyebrow"><span class="eyebrow-dot"></span> Your career, organized</span>
+            <h1>Make your next move <span>with clarity.</span></h1>
+            <p>Keep applications, interviews, and offers in one calm workspace. Spend less time tracking and more time moving forward.</p>
+            <div class="hero-actions">
+                {% if current_user.is_authenticated %}
+                    <a class="btn" href="{{ url_for('main.dashboard') }}">Open dashboard</a>
+                {% else %}
+                    <a class="btn" href="{{ url_for('auth.register') }}">Start tracking</a>
+                    <a class="btn-secondary" href="{{ url_for('auth.login') }}">I have an account</a>
+                {% endif %}
+            </div>
+            <div class="hero-proof"><strong>{{ stats.total_applications }}</strong> applications tracked across <strong>{{ stats.total_users }}</strong> accounts</div>
         </div>
-        <div class="stat-box">
-            <h3>{{ stats.total_applications }}</h3>
-            <p>Applications Tracked</p>
+        <div class="hero-preview" aria-hidden="true">
+            <div class="preview-top"><span class="preview-brand"><span class="preview-brand-icon">D</span> Overview</span><span class="preview-dots"><i></i><i></i><i></i></span></div>
+            <div class="preview-body">
+                <div class="preview-heading"><span>My applications<small>A clearer view of what comes next</small></span><span class="preview-plus">+</span></div>
+                <div class="preview-stats"><div><small>Total</small><strong>24</strong></div><div><small>Interviews</small><strong>06</strong></div><div><small>Offers</small><strong>02</strong></div></div>
+                <div class="preview-list"><div><span class="preview-company">A</span><span>Acme Studio<small>Product Design Intern</small></span><em class="preview-tag interview">Interview</em></div><div><span class="preview-company blue">N</span><span>Northstar<small>Frontend Developer</small></span><em class="preview-tag applied">Applied</em></div><div><span class="preview-company green">O</span><span>Orbit Labs<small>Software Engineer</small></span><em class="preview-tag offer">Offer</em></div></div>
+            </div>
+            <div class="preview-float"><span>✦</span><div><strong>Progress, at a glance</strong><small>Everything in its place</small></div></div>
         </div>
-    </div>
-
+    </section>
+    <section class="home-features page-shell" aria-label="Why use DevTrack">
+        <div><span class="feature-icon">01</span><h2>One place for every role</h2><p>Keep company, position, source, notes, and pay details together.</p></div>
+        <div><span class="feature-icon">02</span><h2>See your momentum</h2><p>Understand your pipeline with useful status counts and a simple overview.</p></div>
+        <div><span class="feature-icon">03</span><h2>Find what matters fast</h2><p>Search your applications and filter by stage when it is time to follow up.</p></div>
+    </section>
+</div>
 {% endblock %}

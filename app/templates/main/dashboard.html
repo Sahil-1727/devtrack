@@ -3,8 +3,8 @@
 {% block content %}
 <div class="dashboard">
     <div class="dashboard-header">
-        <h2>Welcome, {{ current_user.username }}! 👋</h2>
-        <p>Track and manage your internship applications</p>
+        <div><span class="eyebrow">Your workspace</span><h1>Welcome back, {{ current_user.username }}</h1><p>Here's the latest on your applications.</p></div>
+        <a href="{{ url_for('main.new_application') }}" class="btn">Add application</a>
     </div>
 
     <!-- Stats Row -->
@@ -38,6 +38,7 @@
             <h3>Application Status Breakdown</h3>
             <div class="chart-container">
                 <canvas id="statusChart"></canvas>
+                <p class="chart-fallback">Your status counts are listed alongside the chart.</p>
             </div>
         </div>
 
@@ -75,13 +76,13 @@
     </div>
     {% endif %}
 
-    <div class="dashboard-actions">
-        <a href="{{ url_for('main.new_application') }}" class="btn">+ Add Application</a>
-    </div>
-
+    <div class="section-heading"><div><span class="eyebrow">Stay on top of it</span><h2>Applications</h2></div><span class="section-count">{{ pagination.total }} shown</span></div>
+    <div class="list-toolbar">
     <!-- Search Bar -->
     <form method="GET" action="{{ url_for('main.dashboard') }}" class="search-form">
+        <label class="sr-only" for="application-search">Search applications by company or role</label>
         <input
+            id="application-search"
             type="text"
             name="search"
             value="{{ search }}"
@@ -96,17 +97,18 @@
     </form>
 
     <!-- Filter Buttons -->
-    <div class="filters">
+    <div class="filters" aria-label="Filter applications by status">
         <a href="{{ url_for('main.dashboard', search=search) }}"
-           class="filter-btn {% if status_filter == 'All' %}active{% endif %}">All</a>
+           class="filter-btn {% if status_filter == 'All' %}active{% endif %}" {% if status_filter == 'All' %}aria-current="page"{% endif %}>All</a>
         <a href="{{ url_for('main.dashboard', status='Applied', search=search) }}"
-           class="filter-btn {% if status_filter == 'Applied' %}active{% endif %}">Applied</a>
+           class="filter-btn {% if status_filter == 'Applied' %}active{% endif %}" {% if status_filter == 'Applied' %}aria-current="page"{% endif %}>Applied</a>
         <a href="{{ url_for('main.dashboard', status='Interview', search=search) }}"
-           class="filter-btn {% if status_filter == 'Interview' %}active{% endif %}">Interview</a>
+           class="filter-btn {% if status_filter == 'Interview' %}active{% endif %}" {% if status_filter == 'Interview' %}aria-current="page"{% endif %}>Interview</a>
         <a href="{{ url_for('main.dashboard', status='Offer', search=search) }}"
-           class="filter-btn {% if status_filter == 'Offer' %}active{% endif %}">Offer</a>
+           class="filter-btn {% if status_filter == 'Offer' %}active{% endif %}" {% if status_filter == 'Offer' %}aria-current="page"{% endif %}>Offer</a>
         <a href="{{ url_for('main.dashboard', status='Rejected', search=search) }}"
-           class="filter-btn {% if status_filter == 'Rejected' %}active{% endif %}">Rejected</a>
+           class="filter-btn {% if status_filter == 'Rejected' %}active{% endif %}" {% if status_filter == 'Rejected' %}aria-current="page"{% endif %}>Rejected</a>
+    </div>
     </div>
 
     {% if search %}
@@ -121,6 +123,8 @@
             {% for app in applications %}
             <div class="application-card">
                 <div class="app-info">
+                    <span class="company-avatar" aria-hidden="true">{{ app.company[0]|upper }}</span>
+                    <div class="app-details">
                     <h3>{{ app.company }}</h3>
                     <p>{{ app.role }}</p>
                     <div class="app-meta">
@@ -138,6 +142,7 @@
                     {% if app.notes %}
                         <p class="app-notes">{{ app.notes }}</p>
                     {% endif %}
+                    </div>
                 </div>
                 <div class="app-right">
                     <span class="badge {{ app.status.lower() }}">{{ app.status }}</span>
@@ -152,11 +157,11 @@
         {% else %}
             <div class="empty-state">
                 {% if search %}
-                    <p>No results for "{{ search }}"</p>
+                    <h3>No matching applications</h3><p>Try another company or role, or clear your search.</p><a class="btn-secondary" href="{{ url_for('main.dashboard', status=status_filter) }}">Clear search</a>
                 {% elif status_filter != 'All' %}
-                    <p>No {{ status_filter }} applications yet.</p>
+                    <h3>No {{ status_filter|lower }} applications yet</h3><p>Applications in this stage will appear here.</p><a class="btn-secondary" href="{{ url_for('main.dashboard') }}">View all applications</a>
                 {% else %}
-                    <p>No applications yet. Add your first one!</p>
+                    <h3>Your first opportunity starts here</h3><p>Add an application to see your progress take shape.</p><a class="btn" href="{{ url_for('main.new_application') }}">Add your first application</a>
                 {% endif %}
             </div>
         {% endif %}
@@ -172,7 +177,7 @@
         {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
             {% if page_num %}
                 <a href="{{ url_for('main.dashboard', page=page_num, status=status_filter, search=search) }}"
-                   class="page-btn {% if page_num == pagination.page %}active{% endif %}">
+                   class="page-btn {% if page_num == pagination.page %}active{% endif %}" {% if page_num == pagination.page %}aria-current="page"{% endif %}>
                     {{ page_num }}
                 </a>
             {% else %}
@@ -201,7 +206,8 @@
     const rejected = {{ stats.rejected }};
 
     // Only draw chart if there's data
-    if (applied + interviews + offers + rejected > 0) {
+    if (window.Chart && applied + interviews + offers + rejected > 0) {
+        document.querySelector('.chart-fallback').hidden = true;
         const ctx = document.getElementById('statusChart').getContext('2d');
 
         new Chart(ctx, {
@@ -211,16 +217,16 @@
                 datasets: [{
                     data: [applied, interviews, offers, rejected],
                     backgroundColor: [
-                        '#cce5ff',  // Applied — blue
-                        '#fff3cd',  // Interview — yellow
-                        '#d4edda',  // Offer — green
-                        '#f8d7da'   // Rejected — red
+                        '#dce8ff',
+                        '#ffead6',
+                        '#dcf4e8',
+                        '#ffe4e7'
                     ],
                     borderColor: [
-                        '#004085',
-                        '#856404',
-                        '#155724',
-                        '#721c24'
+                        '#4263d4',
+                        '#b45d15',
+                        '#168455',
+                        '#b53b50'
                     ],
                     borderWidth: 2
                 }]
@@ -241,6 +247,9 @@
                 }
             }
         });
+    } else if (!window.Chart && applied + interviews + offers + rejected > 0) {
+        document.querySelector('.chart-section').classList.add('chart-unavailable');
+        document.querySelector('.chart-card').hidden = true;
     }
 </script>
 

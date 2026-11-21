@@ -1,8 +1,11 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="form-container">
-    <h2>Add Application</h2>
+<div class="form-container application-form">
+    <a class="back-link" href="{{ url_for('main.dashboard') }}">Back to dashboard</a>
+    <span class="eyebrow">A new opportunity</span>
+    <h1>Add application</h1>
+    <p class="form-intro">Keep the important details together so you can follow up with confidence.</p>
 
     <form method="POST" action="">
         {{ form.hidden_tag() }}
@@ -57,8 +60,8 @@
             {{ form.notes(class="form-input", rows=4) }}
         </div>
 
-        {{ form.submit(class="btn") }}
-        <a href="{{ url_for('main.dashboard') }}" class="btn-cancel">Cancel</a>
+        <div class="form-actions">{{ form.submit(class="btn") }}
+        <a href="{{ url_for('main.dashboard') }}" class="btn-cancel">Cancel</a></div>
     </form>
 </div>
 {% endblock %}
