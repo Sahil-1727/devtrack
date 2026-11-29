@@ -148,7 +148,20 @@ def call_groq(question, context, history):
         if exc.code == 401:
             raise AssistantError('Groq rejected the API key. Check GROQ_API_KEY in Render and redeploy.', 503) from exc
         if exc.code == 403:
-            raise AssistantError('Groq denied access. Check the API key and model permissions in GroqCloud.', 503) from exc
+            provider_code = None
+            try:
+                provider_error = json.loads(exc.read().decode('utf-8'))
+                provider_code = provider_error.get('error', {}).get('code')
+            except (UnicodeDecodeError, ValueError, AttributeError):
+                pass
+            current_app.logger.warning('Groq denied model access: provider code %s', provider_code or 'unspecified')
+            if provider_code == 'model_permission_blocked_org':
+                message = 'Groq blocked this model at the organization level. Recheck Organization → Limits.'
+            elif provider_code == 'model_permission_blocked_project':
+                message = 'Groq blocked this model at the project level. Recheck Default Project → Limits.'
+            else:
+                message = 'Groq denied model access. Check the model permission error in GroqCloud Logs.'
+            raise AssistantError(message, 503) from exc
         if exc.code == 404:
             raise AssistantError('The configured Groq model is unavailable. Check GROQ_MODEL in Render.', 503) from exc
         if exc.code == 429:

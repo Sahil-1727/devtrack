@@ -110,10 +110,22 @@ class AssistantTests(unittest.TestCase):
         self.assertNotIn('test-key', request.data.decode())
 
     def test_provider_errors_identify_configuration_problems(self):
-        for code, expected in ((401, 'API key'), (403, 'model permissions'), (404, 'model'), (429, 'free limit')):
+        for code, expected in ((401, 'API key'), (403, 'Groq denied model access'), (404, 'model'), (429, 'free limit')):
             with self.subTest(code=code), patch('app.main.assistant.urlopen', side_effect=HTTPError('https://api.groq.com', code, 'failure', {}, None)):
                 response = self.ask('How should I prepare for my internship interview?')
             self.assertEqual(response.status_code, 429 if code == 429 else 503)
+            self.assertIn(expected, response.json['error'])
+
+    def test_forbidden_provider_response_identifies_permission_level(self):
+        for code, expected in (
+            ('model_permission_blocked_org', 'organization level'),
+            ('model_permission_blocked_project', 'project level'),
+        ):
+            body = io.BytesIO(json.dumps({'error': {'code': code}}).encode())
+            error = HTTPError('https://api.groq.com', 403, 'forbidden', {}, body)
+            with self.subTest(code=code), patch('app.main.assistant.urlopen', side_effect=error):
+                response = self.ask('How should I prepare for my internship interview?')
+            self.assertEqual(response.status_code, 503)
             self.assertIn(expected, response.json['error'])
 
     def test_provider_response_without_text_is_handled(self):
