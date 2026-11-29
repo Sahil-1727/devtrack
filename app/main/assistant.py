@@ -135,6 +135,8 @@ def call_groq(question, context, history):
     request = Request(GROQ_URL, data=payload, headers={
         'Authorization': 'Bearer ' + api_key,
         'Content-Type': 'application/json',
+        # Cloudflare rejects urllib's default Python-urllib user agent (1010).
+        'User-Agent': 'DevTrack/1.0',
     }, method='POST')
     try:
         with urlopen(request, timeout=25) as response:
