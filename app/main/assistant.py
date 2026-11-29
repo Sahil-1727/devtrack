@@ -103,7 +103,7 @@ def enforce_rate_limit(user_id):
 
 
 def call_groq(question, context, history):
-    api_key = current_app.config.get('GROQ_API_KEY', '')
+    api_key = (current_app.config.get('GROQ_API_KEY') or '').strip()
     if not api_key:
         raise AssistantError('The AI coach is not configured yet. Please ask the site owner to set GROQ_API_KEY.')
 
@@ -125,11 +125,12 @@ def call_groq(question, context, history):
         if isinstance(turn, dict) and turn.get('role') in ('user', 'assistant') and isinstance(turn.get('content'), str):
             messages.append({'role': turn['role'], 'content': turn['content'][:700]})
     messages.append({'role': 'user', 'content': question})
+    model = (current_app.config.get('GROQ_MODEL') or 'openai/gpt-oss-20b').strip()
     payload = json.dumps({
-        'model': current_app.config.get('GROQ_MODEL', 'openai/gpt-oss-20b'),
+        'model': model,
         'messages': messages,
         'temperature': 0.2,
-        'max_completion_tokens': 500,
+        'max_completion_tokens': 1024,
     }).encode('utf-8')
     request = Request(GROQ_URL, data=payload, headers={
         'Authorization': 'Bearer ' + api_key,
@@ -138,11 +139,22 @@ def call_groq(question, context, history):
     try:
         with urlopen(request, timeout=25) as response:
             result = json.load(response)
-        answer = result['choices'][0]['message']['content'].strip()
+        answer = result['choices'][0]['message']['content']
+        if not isinstance(answer, str):
+            raise ValueError('Groq returned no text content')
+        answer = answer.strip()
     except HTTPError as exc:
+        current_app.logger.warning('Groq request failed: HTTP %s, model %s', exc.code, model)
+        if exc.code == 401:
+            raise AssistantError('Groq rejected the API key. Check GROQ_API_KEY in Render and redeploy.', 503) from exc
+        if exc.code == 403:
+            raise AssistantError('Groq denied access. Check the API key and model permissions in GroqCloud.', 503) from exc
+        if exc.code == 404:
+            raise AssistantError('The configured Groq model is unavailable. Check GROQ_MODEL in Render.', 503) from exc
         if exc.code == 429:
             raise AssistantError('The AI service is busy or its free limit was reached. Please try again later.', 429) from exc
-        current_app.logger.warning('Groq request failed with HTTP %s', exc.code)
+        if exc.code == 400:
+            raise AssistantError('Groq rejected this AI request. Check the model setting or the Render logs.', 503) from exc
         raise AssistantError('The AI service is unavailable right now. Please try again later.') from exc
     except (URLError, TimeoutError, OSError, KeyError, IndexError, ValueError, TypeError) as exc:
         current_app.logger.warning('Groq request failed: %s', type(exc).__name__)

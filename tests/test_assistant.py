@@ -2,6 +2,7 @@ import json
 import io
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from app import create_app, db, bcrypt
 from app.main.assistant import _requests, call_groq
@@ -107,6 +108,20 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(payload['model'], 'openai/gpt-oss-20b')
         self.assertEqual(payload['messages'][-1]['role'], 'user')
         self.assertNotIn('test-key', request.data.decode())
+
+    def test_provider_errors_identify_configuration_problems(self):
+        for code, expected in ((401, 'API key'), (403, 'model permissions'), (404, 'model'), (429, 'free limit')):
+            with self.subTest(code=code), patch('app.main.assistant.urlopen', side_effect=HTTPError('https://api.groq.com', code, 'failure', {}, None)):
+                response = self.ask('How should I prepare for my internship interview?')
+            self.assertEqual(response.status_code, 429 if code == 429 else 503)
+            self.assertIn(expected, response.json['error'])
+
+    def test_provider_response_without_text_is_handled(self):
+        response_body = io.BytesIO(json.dumps({'choices': [{'message': {'content': None}}]}).encode())
+        with patch('app.main.assistant.urlopen', return_value=response_body):
+            response = self.ask('How should I prepare for my internship interview?')
+        self.assertEqual(response.status_code, 503)
+        self.assertIn('unavailable', response.json['error'])
 
 
 if __name__ == '__main__':
