@@ -1,4 +1,5 @@
 from flask import Blueprint, render_template, jsonify, request
+from app.frontend import render_frontend
 
 errors = Blueprint('errors', __name__)
 
@@ -17,7 +18,7 @@ def not_found_error(error):
             'error': 404,
             'message': 'Resource not found'
         }), 404
-    return render_template('errors/404.html'), 404
+    return render_frontend('error', 'Page Not Found', code=404, heading='Page Not Found', message="The page you're looking for doesn't exist."), 404
 
 
 @errors.app_errorhandler(403)
@@ -28,7 +29,7 @@ def forbidden_error(error):
             'error': 403,
             'message': 'You do not have permission to access this resource'
         }), 403
-    return render_template('errors/403.html'), 403
+    return render_frontend('error', 'Access Forbidden', code=403, heading='Access Forbidden', message='You do not have permission to view this page.'), 403
 
 
 @errors.app_errorhandler(500)
@@ -41,4 +42,4 @@ def internal_error(error):
             'error': 500,
             'message': 'Internal server error'
         }), 500
-    return render_template('errors/500.html'), 500
+    return render_frontend('error', 'Server Error', code=500, heading='Server Error', message='Something went wrong. Please try again later.'), 500

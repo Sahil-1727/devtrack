@@ -1,2 +1,14 @@
 .env
-.env
+.env.*
+!.env.example
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+*.db
+*.sqlite*
+frontend/node_modules/
+frontend/*.tsbuildinfo
+app/static/react/
+logs/*.log*
+docs/screenshots/

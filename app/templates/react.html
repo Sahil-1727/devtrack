@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5ef">
+  <meta name="description" content="DevTrack helps you organize internship and job applications in one place.">
+  <title>{{ title }} · DevTrack</title>
+  {% for href in assets.styles %}<link rel="stylesheet" href="{{ href }}">{% endfor %}
+</head>
+<body>
+  <div id="root"></div>
+  <noscript>{% if bootstrap.page == 'dashboard' %}{% if bootstrap.data.assistant_enabled %}Ask DevTrack AI{% else %}AI guidance will be available once the site owner adds a Groq API key.{% endif %}{% else %}Enable JavaScript to use DevTrack.{% endif %}</noscript>
+  <script id="devtrack-bootstrap" type="application/json">{{ bootstrap|tojson }}</script>
+  <script type="module" src="{{ assets.script }}"></script>
+  {% if bootstrap.page == 'dashboard' and bootstrap.data.assistant_enabled %}<script src="{{ url_for('static', filename='assistant.js') }}" defer></script>{% endif %}
+</body>
+</html>

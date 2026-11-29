@@ -4,6 +4,7 @@ from app import db, bcrypt
 from app.models import User, Application
 from app.main.forms import ApplicationForm, UpdateProfileForm, ChangePasswordForm
 from app.main.assistant import answer_question, AssistantError
+from app.frontend import application_data, field_data, render_frontend
 
 
 main = Blueprint('main', __name__)
@@ -16,7 +17,7 @@ def home():
         'total_users': User.query.count(),
         'total_applications': Application.query.count()
     }
-    return render_template('home.html', title='Home', stats=stats)
+    return render_frontend('home', 'Home', stats=stats)
 
 
 @main.route('/dashboard')
@@ -56,12 +57,17 @@ def dashboard():
     profile_fields = ('college', 'branch', 'graduation_year', 'cgpa', 'skills')
     profile_complete = sum(bool(getattr(current_user, field)) for field in profile_fields)
 
-    return render_template('main/dashboard.html',
-        title='Dashboard',
-        applications=applications,
+    return render_frontend('dashboard', 'Dashboard',
+        applications=[application_data(app) for app in applications],
         stats=stats,
         status_filter=status_filter,
-        pagination=pagination,
+        pagination={
+            'total': pagination.total, 'page': pagination.page,
+            'pages': pagination.pages, 'has_prev': pagination.has_prev,
+            'has_next': pagination.has_next,
+            'prev_num': pagination.prev_num, 'next_num': pagination.next_num,
+            'page_numbers': list(pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2)),
+        },
         search=search,
         profile_complete=profile_complete,
         assistant_enabled=bool(current_app.config.get('GROQ_API_KEY'))
@@ -111,7 +117,7 @@ def new_application():
         flash('Application added!', 'success')
         return redirect(url_for('main.dashboard'))
     
-    return render_template('main/new_application.html', title='Add Application', form=form)
+    return render_frontend('application', 'Add Application', mode='new', fields=field_data(form, ('company', 'role', 'status', 'location', 'job_type', 'salary', 'source', 'notes')))
 
 @main.route('/application/edit/<int:application_id>', methods=['GET', 'POST'])
 @login_required
@@ -137,7 +143,7 @@ def edit_application(application_id):
         flash('Application updated!', 'success')
         return redirect(url_for('main.dashboard'))
 
-    return render_template('main/edit_application.html', title='Edit Application', form=form, application=application)
+    return render_frontend('application', 'Edit Application', mode='edit', application=application_data(application), fields=field_data(form, ('company', 'role', 'status', 'location', 'job_type', 'salary', 'source', 'notes')))
 
 
 @main.route('/application/delete/<int:application_id>', methods=['POST'])
@@ -202,9 +208,14 @@ def profile():
 
     total_apps = Application.query.filter_by(user_id=current_user.id).count()
 
-    return render_template('main/profile.html',
-        title='Profile',
-        profile_form=profile_form,
-        password_form=password_form,
-        total_apps=total_apps
-    )
+    return render_frontend('profile', 'Profile',
+        profile={
+            'username': current_user.username, 'email': current_user.email,
+            'college': current_user.college, 'branch': current_user.branch,
+            'graduation_year': current_user.graduation_year, 'cgpa': current_user.cgpa,
+            'backlogs': current_user.backlogs, 'internship_count': current_user.internship_count,
+            'project_count': current_user.project_count, 'skills': current_user.skills_list(),
+        },
+        profile_fields=field_data(profile_form, ('username', 'email', 'college', 'branch', 'graduation_year', 'cgpa', 'backlogs', 'internship_count', 'project_count', 'skills')),
+        password_fields=field_data(password_form, ('current_password', 'new_password', 'confirm_password')),
+        total_apps=total_apps)
