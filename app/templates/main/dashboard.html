@@ -31,6 +31,34 @@
         </div>
     </div>
 
+    <section class="assistant-card assistant-wide" id="career-assistant" data-endpoint="{{ url_for('main.ask_assistant') }}" data-csrf="{{ csrf_token() }}" aria-labelledby="assistant-title">
+        <div class="assistant-topline">
+            <div class="assistant-heading"><div class="assistant-symbol" aria-hidden="true">✳</div><div><span class="eyebrow">Your career copilot</span><h2 id="assistant-title">Ask DevTrack AI</h2></div></div>
+            <p class="assistant-intro">Get tailored guidance from your profile and applications.</p>
+        </div>
+        {% if assistant_enabled %}
+            <div class="prompt-chips" aria-label="Suggested questions">
+                <button type="button" data-prompt="Review my application pipeline and suggest my next steps.">Pipeline review</button>
+                <button type="button" data-prompt="How should I prepare for my upcoming internship interviews?">Interview prep</button>
+                <button type="button" data-prompt="Which skills should I develop for software internships based on my profile?">Skill gaps</button>
+            </div>
+            <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-label="AI conversation">
+                <div class="chat-welcome">Ask me about applications, interviews, or your internship search.</div>
+            </div>
+            <form id="assistant-form" class="assistant-form">
+                <label class="sr-only" for="assistant-question">Your career question</label>
+                <textarea id="assistant-question" name="question" rows="2" maxlength="600" placeholder="Ask a specific career question..."></textarea>
+                <div class="assistant-form-footer">
+                    <label class="consent-row"><input type="checkbox" id="assistant-consent" required><span>Share my profile and applications with Groq for this answer.</span></label>
+                    <div class="assistant-actions"><span>Career topics only</span><button class="btn" type="submit">Ask AI</button></div>
+                </div>
+            </form>
+            <p id="assistant-error" class="assistant-error" role="alert" hidden></p>
+        {% else %}
+            <p class="assistant-unavailable">AI guidance will be available once the site owner adds a Groq API key.</p>
+        {% endif %}
+    </section>
+
     <div class="dashboard-grid">
         <section class="applications-panel" aria-labelledby="applications-heading">
     <div class="section-heading"><div><span class="eyebrow">Stay on top of it</span><h2 id="applications-heading">Applications</h2></div><span class="section-count">{{ pagination.total }} shown</span></div>
@@ -160,29 +188,6 @@
                 <div class="progress-caption"><strong>{{ profile_complete }} of 5 details added</strong><a href="{{ url_for('main.profile') }}">Edit profile</a></div>
             </section>
 
-            <section class="assistant-card" id="career-assistant" data-endpoint="{{ url_for('main.ask_assistant') }}" data-csrf="{{ csrf_token() }}">
-                <div class="assistant-heading"><div class="assistant-symbol" aria-hidden="true">✳</div><div><span class="eyebrow">Your career copilot</span><h2>Ask DevTrack AI</h2></div></div>
-                <p class="assistant-intro">Get tailored guidance from your profile and applications.</p>
-                {% if assistant_enabled %}
-                    <div class="prompt-chips" aria-label="Suggested questions">
-                        <button type="button" data-prompt="Review my application pipeline and suggest my next steps.">Pipeline review</button>
-                        <button type="button" data-prompt="How should I prepare for my upcoming internship interviews?">Interview prep</button>
-                        <button type="button" data-prompt="Which skills should I develop for software internships based on my profile?">Skill gaps</button>
-                    </div>
-                    <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-label="AI conversation">
-                        <div class="chat-welcome">Ask me about applications, interviews, or your internship search.</div>
-                    </div>
-                    <form id="assistant-form" class="assistant-form">
-                        <label class="sr-only" for="assistant-question">Your career question</label>
-                        <textarea id="assistant-question" name="question" rows="2" maxlength="600" placeholder="Ask a specific career question..."></textarea>
-                        <label class="consent-row"><input type="checkbox" id="assistant-consent" required><span>Share my profile and applications with Groq for this answer.</span></label>
-                        <div class="assistant-actions"><span>Career topics only</span><button class="btn" type="submit">Ask AI</button></div>
-                    </form>
-                    <p id="assistant-error" class="assistant-error" role="alert" hidden></p>
-                {% else %}
-                    <p class="assistant-unavailable">AI guidance will be available once the site owner adds a Groq API key.</p>
-                {% endif %}
-            </section>
         </aside>
     </div>
 </div>
