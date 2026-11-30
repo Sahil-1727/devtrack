@@ -46,6 +46,9 @@ def create_app(config_class=Config):
     from app.errors import errors as errors_blueprint
     app.register_blueprint(errors_blueprint)
 
+    from app.rate_limits import init_rate_limits
+    init_rate_limits(app)
+
     if not app.debug:
         if not os.path.exists('logs'):
             os.mkdir('logs')

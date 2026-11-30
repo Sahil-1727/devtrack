@@ -54,3 +54,15 @@ The existing bearer-token API exposes login, application CRUD, stats, and a heal
 ## Author
 
 Sahil Teltumde
+
+### Abuse protection
+
+Backend limits return HTTP 429 with `Retry-After`; blocked AI requests do not call Groq.
+- AI: 6 requests/minute and 40/day per account, plus 200/day across the site.
+- Login (browser and bearer API share counters): 10/minute and 100/hour per IP, plus 10 attempts/15 minutes per email address. Attempts include successful logins.
+- Registration: 3/hour and 10/day per IP, including invalid submissions.
+- Authenticated API routes: 120/minute per IP shared across routes. Health and static assets are exempt.
+
+Set the backend-only `RATELIMIT_STORAGE_URI` to a Redis connection URL (`redis://` or `rediss://`) for shared counters that survive application restarts. Keep the URL secret, outside Git and frontend variables. Without Redis, the default `memory://` counters are per process and reset on restart; the site-wide cap is only per worker in that mode. A configured Redis outage fails protected requests closed; health checks remain available. This is request limiting, not a guaranteed Groq token/spending cap or a replacement for Render's edge DDoS protection. Distributed attackers can still consume the shared budget.
+
+On Render (`RENDER=true`), rate-limit IP keys use the final proxy-appended `X-Forwarded-For` address. Direct/local runs ignore forwarded headers. Revalidate proxy behavior if hosting or proxy topology changes. No production database schema changes are required. Deploy reviewed source after approval using the existing build command and `gunicorn run:app --no-control-socket`.
